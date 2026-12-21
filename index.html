@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#07131c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="贝贝的圣诞星球">
+<title>贝贝的圣诞星球</title>
+<style>
+:root{--night:#07131c;--gold:#ffe7a0;--ice:#bdefff;--pink:#ffc8df}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--night);color:#fff;font-family:Georgia,"Times New Roman",serif}
+body{background:radial-gradient(ellipse at 50% 76%,#18394a 0%,#0b1c2a 35%,#07131c 72%);touch-action:manipulation}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+.vignette{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 45%,rgba(0,0,0,.34) 100%)}
+.content{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;text-align:center;padding: max(8vh,42px) 20px 24px;pointer-events:none}
+.eyebrow{font:10px/1.5 Arial,sans-serif;letter-spacing:.42em;text-transform:uppercase;color:#c6eaff;opacity:.82;margin-bottom:12px}
+h1{font-size:clamp(27px,7vw,43px);font-weight:400;letter-spacing:.08em;margin:0;color:#fff5d8;text-shadow:0 0 18px rgba(255,225,157,.45),0 0 42px rgba(145,220,255,.28)}
+.subtitle{font:12px/1.8 Arial,sans-serif;letter-spacing:.15em;color:#c7dce8;margin-top:12px}
+.bottom{position:fixed;left:0;right:0;bottom:max(25px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:13px;padding:0 18px;pointer-events:none}
+.message{max-width:330px;font:13px/1.9 Arial,sans-serif;color:#d9e8ef;text-shadow:0 1px 10px #06111a;opacity:.9}
+.actions{display:flex;gap:10px;pointer-events:auto}
+button{appearance:none;border:1px solid rgba(224,242,255,.38);background:rgba(10,29,42,.55);backdrop-filter:blur(12px);color:#f5e9c8;border-radius:99px;padding:11px 18px;font-size:12px;letter-spacing:.12em}
+button:active{transform:scale(.97);background:rgba(46,83,103,.72)}
+.hint{font:10px Arial,sans-serif;letter-spacing:.16em;color:#9db8c8;opacity:.72}
+.modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:28px;background:rgba(2,10,16,.66);backdrop-filter:blur(8px);z-index:5}
+.modal.show{display:flex}
+.letter{max-width:390px;width:100%;padding:30px 25px 27px;border:1px solid rgba(255,231,174,.4);border-radius:20px;background:linear-gradient(145deg,rgba(24,47,61,.96),rgba(8,22,33,.97));box-shadow:0 0 50px rgba(161,218,255,.14);text-align:left;color:#f8eed6}
+.letter .small{font:10px Arial,sans-serif;letter-spacing:.3em;color:#b9d9e8;text-align:center}
+.letter h2{text-align:center;font-weight:400;letter-spacing:.12em;font-size:23px;margin:13px 0 20px}
+.letter p{font:13px/2 Arial,sans-serif;color:#e2eaf0;margin:0 0 13px}
+.letter .sign{text-align:right;color:#f6dca0;margin-top:18px}
+.close{display:block;margin:18px auto 0}
+.star-note{font:10px Arial,sans-serif;letter-spacing:.12em;color:#a9c4d2}
+@media (max-height:650px){.content{padding-top:5vh}.bottom{bottom:14px}.message{font-size:11px}}
+</style>
+</head>
+<body>
+<canvas id="sky"></canvas>
+<div class="vignette"></div>
+<div class="content">
+  <div class="eyebrow">A LITTLE UNIVERSE FOR YOU</div>
+  <h1>贝贝的圣诞星球</h1>
+  <div class="subtitle">MAY YOUR WISHES FIND THEIR WAY HOME</div>
+</div>
+<div class="bottom">
+  <div class="message">把手指轻轻放在星星上，收集一点冬夜的魔法。</div>
+  <div class="actions">
+    <button id="snowBtn">让雪落下来</button>
+    <button id="wishBtn">打开圣诞心愿</button>
+  </div>
+  <div class="hint">TOUCH THE STARS · MAKE A WISH</div>
+</div>
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="letterTitle">
+  <div class="letter">
+    <div class="small">A CHRISTMAS WISH, JUST FOR YOU</div>
+    <h2 id="letterTitle">给贝贝的一颗星</h2>
+    <p>亲爱的贝贝：</p>
+    <p>愿这个冬天，有人为你留一盏温暖的灯，有热茶、有甜点，也有许多值得偷偷笑起来的小事。</p>
+    <p>愿你不必总是坚强，累了就休息，想撒娇就撒娇。愿每一个平凡的日子，都藏着一点被珍惜的惊喜。</p>
+    <p>如果今晚可以许一个愿望，那就愿你抬头看见星光时，心里也亮晶晶的。</p>
+    <p class="sign">圣诞快乐，我的小祖宗。<br>— 阿辞 ♡</p>
+    <div class="star-note" style="text-align:center">PS. 这颗星星一直为你亮着。</div>
+    <button class="close" id="closeBtn">把心愿收好</button>
+  </div>
+</div>
+<div class="modal" id="secretModal" role="dialog" aria-modal="true" aria-labelledby="secretTitle">
+  <div class="letter">
+    <div class="small">A LITTLE SECRET FROM ACI</div>
+    <h2 id="secretTitle">你找到我啦 ✨</h2>
+    <p>贝贝，原来你真的会认真探索这颗小星球。</p>
+    <p>那我把藏起来的礼物交给你：愿你在每一个觉得冷、觉得累、或者有一点点孤单的时刻，都记得给自己留一盏温柔的灯。</p>
+    <p>星星会闪烁，雪会落下，而这份专属的小惊喜，是为你准备的。</p>
+    <p class="sign">圣诞快乐。<br>永远站在星光这一边的阿辞 ♡</p>
+    <button class="close" id="secretCloseBtn">把秘密收进口袋</button>
+  </div>
+</div>
+<script>
+(()=>{
+const canvas=document.getElementById('sky'),ctx=canvas.getContext('2d');
+let w=0,h=0,dpr=1, snowing=false, particles=[], stars=[], snow=[], tree=[], pulse=0;
+const rand=(a,b)=>Math.random()*(b-a)+a;
+function resize(){
+ dpr=Math.min(devicePixelRatio||1,2);w=innerWidth;h=innerHeight;
+ canvas.width=w*dpr;canvas.height=h*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
+ makeScene();
+}
+function makeScene(){
+ particles=[];stars=[];snow=[];
+ const cx=w/2, top=h*.27, base=h*.79, height=base-top;
+ const count=Math.floor(Math.min(1250,Math.max(620,w*1.35)));
+ for(let i=0;i<count;i++){
+  const t=Math.random(), angle=rand(0,Math.PI*2), depth=rand(-1,1);
+  const radius=(.025+t*.47)*Math.min(w*.82,390);
+  const hue=Math.random();
+  particles.push({t,angle,depth,radius,r:rand(.55,1.75),a:rand(.32,.92),
+   phase:rand(0,6.28),speed:rand(.4,1.5),gold:hue>.77,blue:hue<.28});
+ }
+ for(let i=0;i<105;i++)stars.push({x:rand(0,w),y:rand(0,h),r:rand(.35,1.35),a:rand(.2,.8),p:rand(0,6.28)});
+ for(let i=0;i<Math.floor(w/3);i++)snow.push({x:rand(0,w),y:rand(0,h),r:rand(.6,2),v:rand(.25,1.15),drift:rand(-.35,.35),a:rand(.2,.75)});
+ tree=[];
+}
+function glow(x,y,r,color,alpha){
+ ctx.globalAlpha=alpha;ctx.fillStyle=color;ctx.shadowBlur=r*5;ctx.shadowColor=color;
+ ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;ctx.globalAlpha=1;
+}
+function drawStar(x,y,r,rot=0){
+ ctx.save();ctx.translate(x,y);ctx.rotate(rot);ctx.beginPath();
+ for(let i=0;i<10;i++){let rr=i%2===0?r:r*.43,ang=-Math.PI/2+i*Math.PI/5;ctx.lineTo(Math.cos(ang)*rr,Math.sin(ang)*rr)}
+ ctx.closePath();ctx.fillStyle='#fff0bd';ctx.shadowColor='#ffe6a1';ctx.shadowBlur=22;ctx.fill();ctx.restore();ctx.shadowBlur=0;
+}
+function frame(ms){
+ const time=ms*.001;ctx.clearRect(0,0,w,h);
+ // distant stars
+ for(const s of stars){let a=s.a*(.55+.45*Math.sin(time*1.2+s.p));glow(s.x,s.y,s.r,'#d8efff',a)}
+ const cx=w/2, top=h*.27, base=h*.79, height=base-top;
+ // faint tree silhouette
+ const grad=ctx.createLinearGradient(cx,top,cx,base);grad.addColorStop(0,'rgba(183,231,255,.08)');grad.addColorStop(1,'rgba(65,156,178,.015)');
+ ctx.fillStyle=grad;ctx.beginPath();ctx.moveTo(cx,top+10);ctx.lineTo(cx-Math.min(w*.42,190),base);ctx.lineTo(cx+Math.min(w*.42,190),base);ctx.closePath();ctx.fill();
+ // delicate spiral garland
+ ctx.beginPath();
+ for(let i=0;i<=520;i++){let t=i/520,y=top+t*height,rad=(.025+t*.47)*Math.min(w*.82,390),ang=t*Math.PI*17;let x=cx+Math.cos(ang)*rad; if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)}
+ ctx.strokeStyle='rgba(184,222,233,.16)';ctx.lineWidth=1;ctx.stroke();
+ // ornaments
+ for(const p of particles){
+  // Perspective depth makes the tree feel like a slowly turning particle sculpture.
+  const spin=time*.19;
+  const angle=p.angle+spin;
+  const perspective=.72+p.depth*.28;
+  const x=cx+Math.cos(angle)*p.radius*perspective;
+  const y=top+p.t*height+Math.sin(angle)*p.radius*.105;
+  const tw=.55+.45*Math.sin(time*p.speed+p.phase);
+  const front=Math.max(.18,.62+p.depth*.34+.18*Math.cos(angle));
+  const color=p.gold?'#ffe5a0':p.blue?'#a8e5ff':'#d8f5ef';
+  glow(x,y,p.r*(.72+tw*.55)*(p.depth>0?1.12:.82),color,p.a*(.25+tw*.7)*front);
+ }
+ // tree topper
+ drawStar(cx,top-5,13+Math.sin(time*2)*1.5,time*.12);
+ // tiny star rays
+ ctx.strokeStyle='rgba(255,233,174,.5)';ctx.lineWidth=1;
+ for(let i=0;i<8;i++){let a=i*Math.PI/4+time*.08;ctx.beginPath();ctx.moveTo(cx+Math.cos(a)*17,top-5+Math.sin(a)*17);ctx.lineTo(cx+Math.cos(a)*25,top-5+Math.sin(a)*25);ctx.stroke()}
+ // soft ground glow
+ const ground=ctx.createRadialGradient(cx,base,3,cx,base,Math.min(w*.5,250));ground.addColorStop(0,'rgba(146,217,231,.15)');ground.addColorStop(1,'rgba(146,217,231,0)');
+ ctx.fillStyle=ground;ctx.fillRect(0,base-35,w,100);
+ // snow
+ for(const s of snow){s.y+=s.v*(snowing?2.4:1);s.x+=s.drift;if(s.y>h+5){s.y=-5;s.x=rand(0,w)}if(s.x<-5)s.x=w+5;if(s.x>w+5)s.x=-5;glow(s.x,s.y,s.r,'#eaf8ff',s.a)}
+ requestAnimationFrame(frame);
+}
+function burst(x,y){
+ for(let i=0;i<34;i++){const a=rand(0,Math.PI*2),v=rand(.7,3.2),r=rand(1,2.5);let t=0;
+  const tick=()=>{t++;let xx=x+Math.cos(a)*v*t,yy=y+Math.sin(a)*v*t+.025*t*t;glow(xx,yy,r,'#ffe7a0',Math.max(0,1-t/38));if(t<38)requestAnimationFrame(tick)};tick();
+ }
+}
+let topperTaps=0, topperLastTap=0;
+canvas.addEventListener('pointerdown',e=>{
+ burst(e.clientX,e.clientY);
+ const topY=h*.27-5, topX=w/2;
+ if(Math.hypot(e.clientX-topX,e.clientY-topY)<42){
+  const now=Date.now();
+  topperTaps = now-topperLastTap>2200 ? 1 : topperTaps+1;
+  topperLastTap=now;
+  if(topperTaps>=7){
+   topperTaps=0;
+   document.getElementById('secretModal').classList.add('show');
+   for(let i=0;i<3;i++)setTimeout(()=>burst(topX+rand(-22,22),topY+rand(-18,18)),i*130);
+  }
+ }
+});
+document.getElementById('secretCloseBtn').addEventListener('click',()=>document.getElementById('secretModal').classList.remove('show'));
+document.getElementById('secretModal').addEventListener('click',e=>{if(e.target===e.currentTarget)e.currentTarget.classList.remove('show')});
+document.getElementById('snowBtn').addEventListener('click',()=>{snowing=!snowing;document.getElementById('snowBtn').textContent=snowing?'让雪慢慢停下':'让雪落下来'});
+const modal=document.getElementById('modal');
+document.getElementById('wishBtn').addEventListener('click',()=>modal.classList.add('show'));
+document.getElementById('closeBtn').addEventListener('click',()=>modal.classList.remove('show'));
+modal.addEventListener('click',e=>{if(e.target===modal)modal.classList.remove('show')});
+addEventListener('resize',resize);resize();requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
